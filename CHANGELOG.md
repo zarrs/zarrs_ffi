@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.10.0] - 2026-01-02
 
+### Added
+- Add `zarrs{Get,Set}GlobalConfig`
+
 ### Changed
 - Bump `zarrs` to 0.23.0
 - **Breaking**: Bump MSRV to Rust 1.91
