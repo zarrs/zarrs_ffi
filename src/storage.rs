@@ -69,7 +69,7 @@ pub unsafe extern "C" fn zarrsDestroyStorage(storage: ZarrsStorage) -> ZarrsResu
         ZarrsResult::ZARRS_ERROR_NULL_PTR
     } else {
         // SAFETY: storage is not null, and the caller guarantees it is a valid ZarrsStorage handle.
-        unsafe { storage.to_owned().drop_in_place() };
+        drop(unsafe { Box::from_raw(storage) });
         ZarrsResult::ZARRS_SUCCESS
     }
 }

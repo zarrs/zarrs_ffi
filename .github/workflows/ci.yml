@@ -19,6 +19,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --features cbindgen
       - run: cargo test
+        env:
+          INLINE_C_RS_CXXFLAGS: -fsanitize=undefined,address -fno-sanitize-recover=undefined -fno-omit-frame-pointer
       - run: cargo fmt --all -- --check
       - run: cargo clippy -- -D warnings
       - name: Test C++ example

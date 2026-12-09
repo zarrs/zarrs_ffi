@@ -174,7 +174,7 @@ pub unsafe extern "C" fn zarrsDestroyArray(array: ZarrsArray) -> ZarrsResult {
         ZarrsResult::ZARRS_ERROR_NULL_PTR
     } else {
         // SAFETY: array is not null, and the caller guarantees it is a valid ZarrsArray handle.
-        unsafe { array.to_owned().drop_in_place() };
+        drop(unsafe { Box::from_raw(array) });
         ZarrsResult::ZARRS_SUCCESS
     }
 }
