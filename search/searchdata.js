@@ -7,7 +7,7 @@ var indexSectionsWithContent =
   4: "z",
   5: "z",
   6: "z",
-  7: "z"
+  7: "bcdeilmnqsz"
 };
 
 var indexSectionNames =

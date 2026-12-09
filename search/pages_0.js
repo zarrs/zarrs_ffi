@@ -1,4 +1,5 @@
 var searchData=
 [
-  ['zarrs_5fffi_0',['zarrs_ffi',['../index.html',1,'']]]
+  ['basic_20build_0',['Basic Build',['../index.html#autotoc_md61',1,'']]],
+  ['build_1',['Build',['../index.html#autotoc_md61',1,'Basic Build'],['../index.html#autotoc_md60',1,'Manual Build']]]
 ];
