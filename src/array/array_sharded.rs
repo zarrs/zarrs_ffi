@@ -168,7 +168,7 @@ pub unsafe extern "C" fn zarrsDestroyShardIndexCache(
         ZarrsResult::ZARRS_ERROR_NULL_PTR
     } else {
         // SAFETY: shardIndexCache is not null, and the caller guarantees it is a valid ZarrsShardIndexCache handle.
-        unsafe { shardIndexCache.to_owned().drop_in_place() };
+        drop(unsafe { Box::from_raw(shardIndexCache) });
         ZarrsResult::ZARRS_SUCCESS
     }
 }

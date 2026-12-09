@@ -173,7 +173,7 @@ pub unsafe extern "C" fn zarrsDestroyGroup(group: ZarrsGroup) -> ZarrsResult {
         ZarrsResult::ZARRS_ERROR_NULL_PTR
     } else {
         // SAFETY: group is not null, and the caller guarantees it is a valid ZarrsGroup handle.
-        unsafe { group.to_owned().drop_in_place() };
+        drop(unsafe { Box::from_raw(group) });
         ZarrsResult::ZARRS_SUCCESS
     }
 }
