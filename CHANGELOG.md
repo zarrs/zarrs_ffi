@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased](https://github.com/LDeakin/zarrs_ffi/compare/v0.10.1...HEAD)
 
+### Fixed
+- Fix memory leaks when destroying array, shard index cache, group, and storage handles ([#7](https://github.com/zarrs/zarrs_ffi/pull/7)).
+
 ## [0.10.1](https://github.com/LDeakin/zarrs_ffi/releases/tag/v0.10.1) - 2026-08-27
 
 - Bump `zarrs` to 0.23.14
