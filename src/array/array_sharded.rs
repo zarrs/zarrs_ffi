@@ -59,14 +59,17 @@ pub unsafe extern "C" fn zarrsArrayGetSubChunkGridShape(
     ZarrsResult::ZARRS_SUCCESS
 }
 
-/// Get the inner chunk shape for a sharded array.
+/// Get the decoded inner chunk shape in array dimension order.
+///
+/// This is the shape read by `zarrsArrayRetrieveSubChunk()`. It accounts for
+/// codecs such as transpose that precede sharding.
 ///
 /// `pIsSharded` is set to true if the array is sharded, otherwise false.
 /// If the array is not sharded, the contents of `pSubChunkShape` will be undefined.
 ///
 /// # Safety
 /// `array` must be a valid `ZarrsArray` handle.
-/// `dimensionality` must match the dimensionality of the array and the length of the array pointed to by `pChunkShape`.
+/// `dimensionality` must match the dimensionality of the array and the length of the array pointed to by `pSubChunkShape`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn zarrsArrayGetSubChunkShape(
     array: ZarrsArray,
@@ -82,7 +85,7 @@ pub unsafe extern "C" fn zarrsArrayGetSubChunkShape(
     let array = unsafe { &**array };
 
     // Get the inner chunk shape
-    let subchunk_shape = array_fn!(array, subchunk_shape);
+    let subchunk_shape = array_fn!(array, effective_subchunk_shape);
     match subchunk_shape {
         Some(subchunk_shape) => {
             // SAFETY: pSubChunkShape points to an array of length dimensionality per the function's safety contract.
@@ -209,7 +212,10 @@ fn zarrsArrayRetrieveSubChunkImpl<T: ReadableStorageTraits + ?Sized + 'static>(
 /// Retrieve an inner chunk from a sharded array (or outer chunk for an unsharded array).
 ///
 /// `pChunkIndices` is a pointer to an array of length `dimensionality` holding the chunk indices.
-/// `pChunkBytes` is a pointer to an array of bytes of length `chunkBytesCount` that must match the expected size of the chunk as returned by `zarrsArrayGetChunkSize()`.
+/// `pChunkBytes` must point to a buffer of exactly `chunkBytesCount` bytes.
+/// For a sharded array, pass the shape from `zarrsArrayGetSubChunkShape()` to
+/// `zarrsArrayGetSubsetSize()` to get this byte count. For an unsharded array,
+/// use `zarrsArrayGetChunkSize()`.
 ///
 /// # Errors
 /// Returns an error if the array does not have read capability.
@@ -381,5 +387,51 @@ pub unsafe extern "C" fn zarrsArrayRetrieveSubsetSharded(
             *LAST_ERROR.lock().unwrap() = "storage does not have read capability".to_string();
             ZarrsResult::ZARRS_ERROR_STORAGE_CAPABILITY
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn transposed_subchunk_shape() -> Result<(), Box<dyn std::error::Error>> {
+        use std::sync::Arc;
+        use zarrs::{
+            array::{
+                ArrayBuilder,
+                codec::{TransposeCodec, array_to_bytes::sharding::ShardingCodecBuilder},
+                data_type,
+            },
+            metadata_ext::codec::transpose::TransposeOrder,
+            storage::{ReadableWritableStorageTraits, store::MemoryStore},
+        };
+
+        let store: Arc<dyn ReadableWritableStorageTraits> = Arc::new(MemoryStore::new());
+        let sharding = ShardingCodecBuilder::new(
+            vec![3u64.try_into()?, 2u64.try_into()?],
+            &data_type::uint8(),
+        );
+        let array = ArrayBuilder::new(vec![12, 12], vec![6, 6], data_type::uint8(), 0u8)
+            .array_to_array_codecs(vec![Arc::new(TransposeCodec::new(TransposeOrder::new(
+                &[1, 0],
+            )?))])
+            .array_to_bytes_codec(Arc::new(sharding.build()))
+            .build(store, "/")?;
+        let mut handle = crate::array::ZarrsArray_T(ZarrsArrayEnum::RW(array));
+        let mut sharded = false;
+        let mut shape = [0; 2];
+        // SAFETY: The handle is live and shape has one entry per array dimension.
+        let result =
+            unsafe { zarrsArrayGetSubChunkShape(&mut handle, 2, &mut sharded, shape.as_mut_ptr()) };
+        assert!(matches!(result, ZarrsResult::ZARRS_SUCCESS));
+        assert!(sharded);
+        assert_eq!(shape, [2, 3]);
+        let mut grid = [0; 2];
+        // SAFETY: The handle is live and grid has one entry per array dimension.
+        let result = unsafe { zarrsArrayGetSubChunkGridShape(&mut handle, 2, grid.as_mut_ptr()) };
+        assert!(matches!(result, ZarrsResult::ZARRS_SUCCESS));
+        assert_eq!(grid, [6, 4]);
+        Ok(())
     }
 }
