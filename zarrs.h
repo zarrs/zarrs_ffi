@@ -266,14 +266,17 @@ ZarrsResult zarrsArrayGetSubChunkGridShape(ZarrsArray array,
                                            uint64_t *pSubChunkGridShape);
 
 /**
- * Get the inner chunk shape for a sharded array.
+ * Get the decoded inner chunk shape in array dimension order.
+ *
+ * This is the shape read by `zarrsArrayRetrieveSubChunk()`. It accounts for
+ * codecs such as transpose that precede sharding.
  *
  * `pIsSharded` is set to true if the array is sharded, otherwise false.
  * If the array is not sharded, the contents of `pSubChunkShape` will be undefined.
  *
  * # Safety
  * `array` must be a valid `ZarrsArray` handle.
- * `dimensionality` must match the dimensionality of the array and the length of the array pointed to by `pChunkShape`.
+ * `dimensionality` must match the dimensionality of the array and the length of the array pointed to by `pSubChunkShape`.
  */
 ZarrsResult zarrsArrayGetSubChunkShape(ZarrsArray array,
                                        size_t dimensionality,
@@ -317,7 +320,10 @@ ZarrsResult zarrsArrayRetrieveChunk(ZarrsArray array,
  * Retrieve an inner chunk from a sharded array (or outer chunk for an unsharded array).
  *
  * `pChunkIndices` is a pointer to an array of length `dimensionality` holding the chunk indices.
- * `pChunkBytes` is a pointer to an array of bytes of length `chunkBytesCount` that must match the expected size of the chunk as returned by `zarrsArrayGetChunkSize()`.
+ * `pChunkBytes` must point to a buffer of exactly `chunkBytesCount` bytes.
+ * For a sharded array, pass the shape from `zarrsArrayGetSubChunkShape()` to
+ * `zarrsArrayGetSubsetSize()` to get this byte count. For an unsharded array,
+ * use `zarrsArrayGetChunkSize()`.
  *
  * # Errors
  * Returns an error if the array does not have read capability.
